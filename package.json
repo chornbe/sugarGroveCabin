@@ -1,0 +1,35 @@
+{
+  "name": "sugargrovecabin",
+  "version": "1.0.0",
+  "description": "Stuff to manage the cabin",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chornbe/sugarGroveCabin.git"
+  },
+  "keywords": [
+    "sugar",
+    "grove",
+    "cabin",
+    "hornberger",
+    "west",
+    "virginia",
+    "wv"
+  ],
+  "author": "Chris Hornberger",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/chornbe/sugarGroveCabin/issues"
+  },
+  "homepage": "https://github.com/chornbe/sugarGroveCabin#readme",
+  "dependencies": {
+    "express": "^4.17.1",
+    "http": "0.0.0",
+    "https": "^1.0.0",
+    "pg": "^7.11.0",
+    "pug": "^2.0.4"
+  }
+}
