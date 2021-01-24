@@ -96,7 +96,7 @@ func main() {
 		
 		fmt.Printf( "Overall value is %d\n", overallLevel )
 
-		time.Sleep( 1000 /*250*/ * time.Millisecond )
+		time.Sleep( 100 * time.Millisecond )
 	}
 
 
