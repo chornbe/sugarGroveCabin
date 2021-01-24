@@ -3,12 +3,15 @@ package main
 import "fmt"
 import "github.com/stianeikeland/go-rpio"
 import "os"
+import "os/exec"
 import "flag"
 import "time"
+import "math"
 
 var stopOnly bool = false
 var startOnly bool = false
 var monitorOnly bool = false
+var RELAY_PIN = 18 // output, 5v positive to turn on first-stage relay
 
 func main() {
 
@@ -28,41 +31,72 @@ func main() {
 		setRelays(true)
 		os.Exit(0)
 	}
+	
+	app := "ps"
+	appArg1 := "-e"
+	
+	cmd := exec.Command( app, appArg1 )
+	stdout, stderr := cmd.Output()
+	
+	if nil != stderr {
+		fmt.Println( stderr )
+		os.Exit(1)
+	}
+	
+	fmt.Println( string(stdout) )
 
 	fmt.Println("watching water level")
 
+	pctTwenty := [2]int{9,10} // level one of five sensors
+	pctForty := [2]int{11,12} // level two of five sensors
+	pctSixty := [2]int{13,16} // level three of five sensors
+	pctEighty := [2]int{17,19} // level four of five sensors
+	pctHundred := [2]int{20,21} // level five of five sensors
+
+	levels := [5][2]int{pctTwenty, pctForty, pctSixty, pctEighty, pctHundred}
+
+	max := len(levels) * 20
+
 	for true {
-		pins := []int{21, 22, 23}
-		signal := 0
-		waterMessage := ""
-		for i := 0; i < len(pins); i++ {
-			pinnum := pins[i]
-			inPin := rpio.Pin(pinnum)
-			inPin.Input()
-			signal += int(inPin.Read())
-			switch signal {
-			case 0:
-				waterMessage = "there is no water"
-			case 1:
-				waterMessage = "there is a little water"
-			case 2:
-				waterMessage = "there is quite a bit of water"
-			case 3:
-				waterMessage = "the water is full"
+
+		var overallLevel = 0
+		for i := 0; i < len(levels); i++ {
+			fmt.Printf( "i = %d\n", i )
+			bankOne := levels[i][0]
+			bankTwo := levels[i][1]
+
+			bankOneInPin := rpio.Pin(bankOne)
+			bankTwoInPin := rpio.Pin(bankTwo)
+			
+			bankOneInPin.Input()
+			bankTwoInPin.Input()
+			
+			var levelSignal = int(bankOneInPin.Read())
+			if 0 == levelSignal {
+				levelSignal += int(bankTwoInPin.Read())
+			}
+			fmt.Printf( "level signal is %d\n", levelSignal )
+			
+			if( 0 < levelSignal ){
+				overallLevel = int(math.Max( float64(overallLevel), float64((i+1) * 20) ))
 			}
 		}
-		fmt.Println(waterMessage)
 
 		if !monitorOnly {
-			setRelays((len(pins) > signal))
+			setRelays((max > overallLevel))
 		} else {
 			fmt.Println("Monitor only mode")
-			if len(pins) > signal {
+			if max > overallLevel {
+				fmt.Println( "Turning on relays" )
+			} else {
 				fmt.Println("Not turning on relays")
 			}
 		}
+		
+		
+		fmt.Printf( "Overall value is %d\n", overallLevel )
 
-		time.Sleep( 1 * time.Second )
+		time.Sleep( 1000 /*250*/ * time.Millisecond )
 	}
 
 
@@ -70,7 +104,7 @@ func main() {
 }
 
 func setRelays(onOff bool) {
-	outPin := rpio.Pin(18)
+	outPin := rpio.Pin(RELAY_PIN)
 	outPin.Output()
 
 	if onOff {
